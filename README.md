@@ -2,7 +2,7 @@
 
 Application de prédiction d'approbation de prêts avec Machine Learning, API FastAPI, et base de données PostgreSQL.
 
-## 📋 Table des Matières
+##  Table des Matières
 
 - [Architecture](#architecture)
 - [Prérequis](#prérequis)
@@ -11,7 +11,7 @@ Application de prédiction d'approbation de prêts avec Machine Learning, API Fa
 - [Utilisation](#utilisation)
 - [Structure du Projet](#structure-du-projet)
 
-## 🏗️ Architecture
+##  Architecture
 
 - **Base de données** : PostgreSQL 15 (Dockerisée)
 - **ORM** : SQLAlchemy
@@ -19,13 +19,13 @@ Application de prédiction d'approbation de prêts avec Machine Learning, API Fa
 - **API** : FastAPI (à venir)
 - **Frontend** : HTML/CSS/JavaScript (à venir)
 
-## 📦 Prérequis
+##  Prérequis
 
 - Docker Desktop installé et en cours d'exécution
 - Python 3.8+
 - pip (gestionnaire de packages Python)
 
-## 🚀 Installation
+##  Installation
 
 ### 1. Installer les dépendances Python
 
@@ -92,7 +92,7 @@ Cette commande va :
 
 > ⚠️ **Important** : Changez ces identifiants en production !
 
-## 💻 Utilisation
+##  Utilisation
 
 ### Vérifier que PostgreSQL fonctionne
 
@@ -136,7 +136,7 @@ docker-compose down
 docker-compose down -v
 ```
 
-## 📁 Structure du Projet
+##  Structure du Projet
 
 ```
 cc/
@@ -154,17 +154,18 @@ cc/
 └── README.md               # This file
 ```
 
-## 🔧 Prochaines Étapes
+##  Prochaines Étapes
 
-1. ✅ Base de données PostgreSQL configurée
-2. ⏳ Créer l'API FastAPI pour les prédictions
-3. ⏳ Implémenter l'authentification JWT
-4. ⏳ Créer le frontend HTML/CSS/JavaScript
-5. ⏳ Dockeriser l'ensemble de l'application
+1.  Base de données PostgreSQL configurée
+2.  Créer l'API FastAPI pour les prédictions
+3.  Implémenter l'authentification JWT
+4.  Créer le frontend HTML/CSS/JavaScript
+5.  Dockeriser l'ensemble de l'application
 
-## 📝 Notes
+##  Notes
 
 - Les mots de passe sont hashés avec bcrypt
 - Les données sont persistées dans un volume Docker
 - L'authentification JWT sera implémentée prochainement
 - Le modèle ML (model.pkl) est prêt pour l'intégration
+
