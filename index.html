@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenue - Évaluation de Crédit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav>
+        <h1>🏦 Évaluation de Crédit</h1>
+        <ul id="navLinks">
+            <li><a href="/login">Connexion</a></li>
+            <li><a href="/register">Inscription</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="container" style="max-width: 600px; text-align: center;">
+            <div style="font-size: 4rem; margin-bottom: 1.5rem;">🏦</div>
+            <h2 style="margin-bottom: 1rem;">Système d'Évaluation de Crédit</h2>
+            <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 2.5rem;">
+                Utilisez notre système d'analyse avancé pour évaluer instantanément
+                l'éligibilité de vos demandes de prêt. Basé sur des algorithmes
+                de haute précision.
+            </p>
+
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="/login" class="btn btn-primary"
+                    style="text-decoration: none; padding: 1rem 2rem;">Commencer</a>
+                <a href="/register" class="btn"
+                    style="text-decoration: none; border: 1px solid var(--border); background: var(--glass); padding: 1rem 2rem;">Créer
+                    un compte</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (token) {
+            window.location.href = '/predict';
+        }
+    </script>
+</body>
+
+</html>

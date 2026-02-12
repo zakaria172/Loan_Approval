@@ -1,0 +1,39 @@
+﻿
+services:
+  db:
+    image: postgres:15
+    container_name: loan_db
+    environment:
+      POSTGRES_USER: loanuser
+      POSTGRES_PASSWORD: loanpass123
+      POSTGRES_DB: loandb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loanuser -d loandb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: loan_backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://loanuser:loanpass123@db:5432/loandb
+      SECRET_KEY: "CHANGE_ME_LONG_SECRET_32CHARS_MIN"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      ADMIN_EMAIL: admin@mail.com
+      ADMIN_PASSWORD: "Admin#2026!Kp9xQ2"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+# | Set-Content -Encoding UTF8 .\docker-compose.yml

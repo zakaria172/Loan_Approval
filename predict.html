@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation - Système de Crédit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav>
+        <h1>🏦 Système de Crédit</h1>
+        <ul>
+            <li><a href="/predict">Prédire</a></li>
+            <li><a href="/history">Historique</a></li>
+            <li><a href="/metrics">Métriques</a></li>
+            <li><a href="/admin" id="adminLink" style="display:none;">Admin</a></li>
+            <li><button onclick="logout()">Déconnexion</button></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="container" style="max-width: 700px;">
+            <h2>Faire une prédiction</h2>
+            <div id="alert" class="alert"></div>
+
+            <form id="predictForm" class="prediction-form">
+                <div class="form-group">
+                    <label for="Gender">Genre</label>
+                    <select id="Gender" name="Gender" required>
+                        <option value="">Sélectionner</option>
+                        <option value="Male">Homme</option>
+                        <option value="Female">Femme</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Married">Situation familiale</label>
+                    <select id="Married" name="Married" required>
+                        <option value="">Sélectionner</option>
+                        <option value="Yes">Marié(e)</option>
+                        <option value="No">Célibataire</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Dependents">Personnes à charge</label>
+                    <select id="Dependents" name="Dependents" required>
+                        <option value="">Sélectionner</option>
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3+">3+</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Education">Niveau d'études</label>
+                    <select id="Education" name="Education" required>
+                        <option value="">Sélectionner</option>
+                        <option value="Graduate">Diplômé</option>
+                        <option value="Not Graduate">Non diplômé</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Self_Employed">Travaille indépendant</label>
+                    <select id="Self_Employed" name="Self_Employed" required>
+                        <option value="">Sélectionner</option>
+                        <option value="Yes">Oui</option>
+                        <option value="No">Non</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ApplicantIncome">Revenus du demandeur</label>
+                    <input type="number" id="ApplicantIncome" name="ApplicantIncome" required min="0">
+                </div>
+                <div class="form-group">
+                    <label for="CoapplicantIncome">Revenus du co-demandeur</label>
+                    <input type="number" id="CoapplicantIncome" name="CoapplicantIncome" required min="0">
+                </div>
+                <div class="form-group">
+                    <label for="LoanAmount">Montant du prêt (en milliers)</label>
+                    <input type="number" id="LoanAmount" name="LoanAmount" required min="0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="Loan_Amount_Term">Durée du prêt (en jours)</label>
+                    <input type="number" id="Loan_Amount_Term" name="Loan_Amount_Term" required min="0">
+                </div>
+                <div class="form-group">
+                    <label for="Credit_History">Historique de crédit</label>
+                    <select id="Credit_History" name="Credit_History" required>
+                        <option value="">Sélectionner</option>
+                        <option value="1">Respecté</option>
+                        <option value="0">Non respecté</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="Property_Area">Zone de propriété</label>
+                    <select id="Property_Area" name="Property_Area" required>
+                        <option value="">Sélectionner</option>
+                        <option value="Urban">Urbain</option>
+                        <option value="Semiurban">Semi-urbain</option>
+                        <option value="Rural">Rural</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary full-width" style="margin-top: 1rem;">Faire la
+                    prédiction</button>
+            </form>
+
+            <div id="result" class="prediction-result"></div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        // Check if user is admin
+        async function checkAdmin() {
+            try {
+                const response = await fetch('/api/admin/users', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.ok) {
+                    document.getElementById('adminLink').style.display = 'block';
+                }
+            } catch (error) {
+                console.log('Not an admin');
+            }
+        }
+        checkAdmin();
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        const predictForm = document.getElementById('predictForm');
+        const alertDiv = document.getElementById('alert');
+        const resultDiv = document.getElementById('result');
+
+        predictForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const features = {
+                Gender: document.getElementById('Gender').value,
+                Married: document.getElementById('Married').value,
+                Dependents: document.getElementById('Dependents').value,
+                Education: document.getElementById('Education').value,
+                Self_Employed: document.getElementById('Self_Employed').value,
+                ApplicantIncome: parseFloat(document.getElementById('ApplicantIncome').value),
+                CoapplicantIncome: parseFloat(document.getElementById('CoapplicantIncome').value),
+                LoanAmount: parseFloat(document.getElementById('LoanAmount').value),
+                Loan_Amount_Term: parseFloat(document.getElementById('Loan_Amount_Term').value),
+                Credit_History: parseFloat(document.getElementById('Credit_History').value),
+                Property_Area: document.getElementById('Property_Area').value
+            };
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ features })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const isApproved = data.prediction === 'Approved';
+                    resultDiv.className = 'prediction-result ' + (isApproved ? 'approved' : 'rejected');
+                    const probPercent = (data.probability * 100).toFixed(2);
+
+                    resultDiv.innerHTML = `
+                        <h3>${isApproved ? '🎉 Prêt Approuvé' : '📉 Prêt Rejeté'}</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                            Nous avons analysé votre demande avec une confiance de ${probPercent}%.
+                        </p>
+                        <div class="probability-bar-container">
+                            <div class="probability-bar" style="width: ${probPercent}%; background: ${isApproved ? 'var(--success)' : 'var(--danger)'}"></div>
+                        </div>
+                        <p style="font-size: 0.875rem; font-weight: 600;">Probabilité: ${probPercent}%</p>
+                    `;
+                    resultDiv.style.display = 'block';
+                    alertDiv.style.display = 'none';
+                } else {
+                    alertDiv.className = 'alert alert-error';
+                    alertDiv.textContent = data.detail || 'Erreur de prédiction';
+                    alertDiv.style.display = 'block';
+                    resultDiv.style.display = 'none';
+                }
+            } catch (error) {
+                alertDiv.className = 'alert alert-error';
+                alertDiv.textContent = 'Erreur de prédiction';
+                alertDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+
+</html>

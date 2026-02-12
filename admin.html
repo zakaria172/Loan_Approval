@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration - Système de Crédit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav>
+        <h1>🏦 Système de Crédit</h1>
+        <ul>
+            <li><a href="/predict">Prédire</a></li>
+            <li><a href="/history">Historique</a></li>
+            <li><a href="/metrics">Métriques</a></li>
+            <li><a href="/admin" class="active">Admin</a></li>
+            <li><button onclick="logout()">Déconnexion</button></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="container" style="max-width: 1000px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <div>
+                    <h2 style="text-align: left; margin-bottom: 0.25rem;">Panel d'Administration</h2>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Gérez les utilisateurs et consultez leurs
+                        activités.</p>
+                </div>
+                <span id="userCount"
+                    style="background: var(--primary); padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em;">--
+                    UTILISATEURS</span>
+            </div>
+
+            <div id="alert" class="alert"></div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for User History -->
+    <div id="historyModal" class="modal-overlay">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle" style="text-align: left; margin-bottom: 1.5rem;">Historique de l'utilisateur</h2>
+            <div id="modalContent">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Résultat</th>
+                                <th>Score</th>
+                                <th>Détails Input</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/admin/users', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 403) window.location.href = '/predict';
+                    return;
+                }
+
+                const users = await response.json();
+                document.getElementById('userCount').textContent = users.length + ' UTILISATEURS';
+
+                const tbody = document.getElementById('userTableBody');
+                tbody.innerHTML = users.map(user => `
+                    <tr>
+                        <td style="color: var(--text-muted); font-family: monospace;">#${user.id}</td>
+                        <td style="font-weight: 500;">${user.email}</td>
+                        <td>
+                            <span style="background: ${user.role === 'admin' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)'}; 
+                            color: ${user.role === 'admin' ? '#818cf8' : 'inherit'};
+                            padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600;">
+                                ${user.role.toUpperCase()}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="admin-actions" style="justify-content: flex-end;">
+                                <button onclick="viewUserHistory(${user.id}, '${user.email}')" class="btn-info">
+                                    📜 Activité
+                                </button>
+                                <button onclick="deleteUser(${user.id})" class="delete-btn" ${user.role === 'admin' ? 'disabled style="opacity:0.3; cursor:not-allowed;"' : ''}>
+                                    🗑️ Supprimer
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function viewUserHistory(userId, email) {
+            document.getElementById('modalTitle').textContent = `Activité de ${email}`;
+            const tbody = document.getElementById('modalTableBody');
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Chargement...</td></tr>';
+            document.getElementById('historyModal').style.display = 'flex';
+
+            try {
+                const response = await fetch(`/api/admin/users/${userId}/history`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.predictions.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 2rem; color: var(--text-muted);">Aucune activité trouvée pour cet utilisateur.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = data.predictions.map(pred => `
+                        <tr>
+                            <td style="font-size: 0.75rem;">${new Date(pred.created_at).toLocaleString('fr-FR')}</td>
+                            <td><span class="${pred.prediction === 'Approved' ? 'status-approved' : 'status-rejected'}">${pred.prediction}</span></td>
+                            <td style="font-weight: 600;">${(pred.probability * 100).toFixed(1)}%</td>
+                            <td style="font-size: 0.7rem; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                ${JSON.stringify(pred.inputdata)}
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--danger);">Erreur lors du chargement.</td></tr>';
+                }
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--danger);">Erreur réseau.</td></tr>';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('historyModal').style.display = 'none';
+        }
+
+        // Close modal on click outside
+        window.onclick = function (event) {
+            const modal = document.getElementById('historyModal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Voulez-vous vraiment supprimer cet utilisateur ?')) return;
+
+            try {
+                const response = await fetch(`/api/admin/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (response.ok) {
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || 'Erreur lors de la suppression');
+                }
+            } catch (error) {
+                alert('Erreur lors de la suppression');
+            }
+        }
+
+        loadUsers();
+    </script>
+</body>
+
+</html>

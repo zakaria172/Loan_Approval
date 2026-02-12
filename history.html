@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique - Système de Crédit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav>
+        <h1>🏦 Système de Crédit</h1>
+        <ul>
+            <li><a href="/predict">Prédire</a></li>
+            <li><a href="/history">Historique</a></li>
+            <li><a href="/metrics">Métriques</a></li>
+            <li><a href="/admin" id="adminLink" style="display:none;">Admin</a></li>
+            <li><button onclick="logout()">Déconnexion</button></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="container" style="max-width: 800px;">
+            <h2>Historique des prédictions</h2>
+            <div id="alert" class="alert"></div>
+
+            <div id="historyContent">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>📅 Date</th>
+                                <th>📋 Résultat</th>
+                                <th>⚖️ Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noHistory" style="display: none; text-align: center; padding: 3rem 1rem;">
+                    <p style="color: var(--text-muted); font-size: 1.125rem;">Aucune prédiction trouvée.</p>
+                    <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">Commencez par faire
+                        votre première demande de crédit !</p>
+                </div>
+            </div>
+
+            <a href="/predict" class="link">Faire une nouvelle prédiction</a>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        // Check if user is admin
+        async function checkAdmin() {
+            try {
+                const response = await fetch('/api/admin/users', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.ok) {
+                    document.getElementById('adminLink').style.display = 'block';
+                }
+            } catch (error) {
+                console.log('Not an admin');
+            }
+        }
+        checkAdmin();
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const tbody = document.getElementById('historyBody');
+                    const noHistory = document.getElementById('noHistory');
+
+                    if (data.predictions && data.predictions.length > 0) {
+                        noHistory.style.display = 'none';
+                        tbody.innerHTML = data.predictions.map(pred => `
+                            <tr>
+                                <td>${new Date(pred.created_at).toLocaleString('fr-FR')}</td>
+                                <td class="status-${pred.prediction.toLowerCase()}">${pred.prediction === 'Approved' ? 'Approuvé' : 'Rejeté'}</td>
+                                <td>${(pred.probability * 100).toFixed(2)}%</td>
+                            </tr>
+                        `).join('');
+                    } else {
+                        noHistory.style.display = 'block';
+                    }
+                } else {
+                    const alertDiv = document.getElementById('alert');
+                    alertDiv.className = 'alert alert-error';
+                    alertDiv.textContent = data.detail || 'Erreur de chargement';
+                    alertDiv.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        loadHistory();
+    </script>
+</body>
+
+</html>

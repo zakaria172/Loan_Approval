@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Métriques - Système de Crédit</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav>
+        <h1>🏦 Système de Crédit</h1>
+        <ul>
+            <li><a href="/predict">Prédire</a></li>
+            <li><a href="/history">Historique</a></li>
+            <li><a href="/metrics" class="active">Métriques</a></li>
+            <li><a href="/admin" id="adminLink" style="display:none;">Admin</a></li>
+            <li><button onclick="logout()">Déconnexion</button></li>
+        </ul>
+    </nav>
+
+    <main>
+        <div class="container" style="max-width: 600px;">
+            <h2>Performance du Système</h2>
+            <div id="alert" class="alert"></div>
+
+            <div class="card metric-card">
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.5rem;">Score de précision
+                    (Fiabilité)</p>
+                <div id="accuracyValue" class="metric-value">0.00%</div>
+                <div id="modelName" class="metric-label" style="font-weight: 600; margin-top: 1rem;">Système:
+                    Chargement...</div>
+                <div id="trainedAt" class="metric-label" style="font-size: 0.75rem;">Mis à jour le: --</div>
+            </div>
+
+            <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(255,255,255,0.05); border-radius: 12px;">
+                <h4 style="margin-bottom: 1rem; font-size: 1rem;">ℹ️ À propos du système</h4>
+                <p style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">
+                    Ce système utilise un algorithme de classification pour analyser les demandes de prêt.
+                    Il est basé sur un historique de plus de 600 dossiers bancaires réels.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+        }
+
+        async function checkAdmin() {
+            try {
+                const response = await fetch('/api/admin/users', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.ok) {
+                    document.getElementById('adminLink').style.display = 'block';
+                }
+            } catch (error) { }
+        }
+        checkAdmin();
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        async function loadMetrics() {
+            try {
+                const response = await fetch('/api/metrics', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('accuracyValue').textContent = (data.accuracy * 100).toFixed(2) + '%';
+                    document.getElementById('modelName').textContent = 'Modèle: ' + (data.name || 'Logistic Regression');
+                    if (data.trained_at) {
+                        document.getElementById('trainedAt').textContent = 'Entraîné le: ' + new Date(data.trained_at).toLocaleDateString('fr-FR');
+                    } else {
+                        document.getElementById('trainedAt').textContent = 'Entraîné récemment';
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        loadMetrics();
+    </script>
+</body>
+
+</html>
